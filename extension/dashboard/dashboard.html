@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MailGuard AI — Investigation Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true">🛡️</span><strong>MailGuard AI</strong></div>
+    <nav>
+      <a href="#" class="active" data-nav="home">Home</a>
+      <a href="#threats" data-nav="threats">Threats</a>
+      <a href="#categories" data-nav="categories">Categories</a>
+      <a href="#mails" data-nav="mails">Malicious Mails</a>
+      <a href="#intel" data-nav="intel">Threat Intel</a>
+    </nav>
+    <input id="search" type="search" placeholder="Search sender, subject, IOC…" aria-label="Search mails">
+    <span class="avatar" title="Analyst">A</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Investigation Dashboard</h1>
+      <p>Every mail the extension flagged in Gmail — with the evidence behind each verdict. <span id="sampleNote"></span></p>
+      <p class="fine">Heuristic detection, not proof. A HIGH score means "treat as phishing until proven otherwise". Nothing here proves an email is safe.</p>
+    </section>
+
+    <section class="stats" id="stats" aria-label="Totals"></section>
+
+    <section id="threats">
+      <h2>Highlights</h2>
+      <div class="highlights" id="highlights"></div>
+    </section>
+
+    <section id="categories">
+      <h2>Categories</h2>
+      <p class="section-sub">Threat types found in scanned and sample mails. Click a card to filter the list below.</p>
+      <div class="cat-grid" id="catGrid"></div>
+    </section>
+
+    <section id="mails">
+      <h2>Malicious Mails</h2>
+      <div class="filters" id="filters">
+        <div class="chips" id="riskChips" role="group" aria-label="Filter by risk">
+          <button data-risk="ALL" class="chip active">All</button>
+          <button data-risk="HIGH" class="chip">High</button>
+          <button data-risk="SUSPICIOUS" class="chip">Suspicious</button>
+          <button data-risk="SAFE" class="chip">Safe</button>
+        </div>
+        <div class="chips" id="sourceChips" role="group" aria-label="Filter by source">
+          <button data-source="ALL" class="chip active">All sources</button>
+          <button data-source="gmail-scan" class="chip">Real Gmail scans</button>
+          <button data-source="sample" class="chip">Sample data</button>
+        </div>
+        <label class="time-filter">Time
+          <select id="timeFilter">
+            <option value="ALL">All time</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+        </label>
+      </div>
+      <div class="legend">
+        <span><i class="dot high"></i>High risk</span>
+        <span><i class="dot susp"></i>Suspicious</span>
+        <span><i class="dot safe"></i>No significant indicators</span>
+        <span><i class="dot sample"></i>Sample data</span>
+      </div>
+      <div class="mail-list" id="mailList"></div>
+      <p id="emptyState" class="empty" hidden>No mails match these filters. Open a mail in Gmail and the extension will scan it automatically.</p>
+    </section>
+
+    <section id="detail" hidden>
+      <h2>Forensic detail — <span id="detailTitle"></span></h2>
+      <div class="detail" id="detailBody"></div>
+    </section>
+
+    <section id="intel">
+      <h2>Threat Intelligence</h2>
+      <div class="intel-grid">
+        <div class="intel-card"><strong>VirusTotal</strong><span class="notconn">Not connected</span><p>URL / domain / hash reputation. Wiring is Milestone 4 — API keys must live on the backend, never in the extension.</p></div>
+        <div class="intel-card"><strong>AbuseIPDB</strong><span class="notconn">Not connected</span><p>IP reputation and abuse reports.</p></div>
+        <div class="intel-card"><strong>URLhaus</strong><span class="notconn">Not connected</span><p>Malicious URL database.</p></div>
+        <div class="intel-card"><strong>AlienVault OTX</strong><span class="notconn">Not connected</span><p>Open threat exchange pulses and IOCs.</p></div>
+      </div>
+      <p class="fine">Until an integration is connected, every reputation shown here is "not connected" — never a fabricated clean/malicious verdict.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>MailGuard AI — Milestone 1. Detection runs locally in your browser; no email content leaves it. <a href="../..">Repository</a> · Spec: hodda.md</p>
+  </footer>
+
+  <script src="../src/detector.js"></script>
+  <script src="../src/ioc.js"></script>
+  <script src="sample-data.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>
