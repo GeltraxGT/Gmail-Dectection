@@ -79,3 +79,7 @@ PayPal spoof, legit mail), IOC extraction, and the manifest.
 Remote: `https://github.com/GeltraxGT/Gmail-Dectection.git`
 (GeltraxGT, public). Commits are feature-grouped, never one dump.
 Local git author is the noreply address, as always.
+Push method: plain `git push` cannot work here (the GT token is only
+swapped for api.github.com, and the SSH key is Geltrax69's, which is
+pull-only on this repo) — use `python3 scripts/push-to-github.py`,
+which replays unpushed local commits through the GitHub API.
