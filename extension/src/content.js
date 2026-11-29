@@ -17,8 +17,8 @@
  * over time, so every selector has a fallback and failures are silent.
  * SPF/DKIM/DMARC are shown as UNVERIFIED unless an
  * Authentication-Results header was actually seen — Gmail's rendered
- * page does not expose raw headers, and this script never claims
- * otherwise.
+ * page does not expose raw headers. If the user connected Gmail in
+ * Settings, real headers come from the Gmail API (gmail.metadata scope).
  */
 (function () {
   'use strict';
@@ -112,7 +112,9 @@
       '<div class="mailguard-actions">' +
       '<button type="button" class="mailguard-investigate">Investigate in dashboard</button>' +
       '<button type="button" class="mailguard-dismiss">Dismiss panel</button></div>' +
-      '<p class="mailguard-fine">* Authentication shows UNVERIFIED unless the header was actually seen. Gmail’s rendered page does not expose full raw headers.</p>';
+      '<p class="mailguard-fine">* ' + (scan.authSource === 'gmail-api'
+        ? 'Read from the Authentication-Results header via the Gmail API.'
+        : 'UNVERIFIED: header not read. Connect Gmail in MailGuard settings to check SPF/DKIM/DMARC.') + '</p>';
     panel.querySelector('.mailguard-investigate').addEventListener('click', function () {
       try { chrome.runtime.sendMessage({ type: 'MAILGUARD_OPEN_DASHBOARD' }); } catch (e) { /* ignore */ }
     });
@@ -124,7 +126,37 @@
     document.querySelectorAll('div.a3s').forEach(function (bodyEl) {
       if (bodyEl.dataset.mailguardDone) return;
       bodyEl.dataset.mailguardDone = '1';
+      var box = bodyEl.closest('.adn') || bodyEl.closest('[role="listitem"]') || document;
+      var idEl = box.querySelector('[data-legacy-message-id]') || bodyEl.closest('[data-legacy-message-id]');
+      requestHeaders(idEl && idEl.getAttribute('data-legacy-message-id'), function (hdr) { analyzeMessage(bodyEl, hdr); });
+    });
+  }
 
+  // Ask the background worker for real headers via the Gmail API.
+  // Falls back to {} (auth UNVERIFIED) when not connected or offline.
+  function requestHeaders(messageId, done) {
+    var finished = false;
+    function finish(h) { if (!finished) { finished = true; done(h || {}); } }
+    setTimeout(function () { finish({}); }, 4000); // ponytail: fixed timeout, never block the panel
+    try {
+      chrome.runtime.sendMessage({ type: 'MAILGUARD_HEADERS', messageId: messageId }, function (res) {
+        void chrome.runtime.lastError;
+        if (!res || !res.ok) return finish({});
+        var map = {};
+        res.headers.forEach(function (h) {
+          var k = h.name.toLowerCase();
+          (map[k] = map[k] || []).push(h.value);
+        });
+        finish(map);
+      });
+    } catch (e) { finish({}); }
+  }
+
+  function analyzeMessage(bodyEl, hdr) {
+      var fromApi = !!hdr['authentication-results'];
+      // Gmail adds its own Authentication-Results first; that is the one it trusts.
+      var auth = Detector.parseAuthResults(fromApi ? hdr['authentication-results'][0] : '');
+      var replyTo = hdr['reply-to'] ? hdr['reply-to'][0] : '';
       var container = bodyEl.closest('.adn') || bodyEl.closest('[role="listitem"]') || document;
       var senderEl = container.querySelector('[email]') || document.querySelector('.gD');
       var from = '';
@@ -145,11 +177,8 @@
           return a.getAttribute('download') || a.textContent.trim();
         }).filter(Boolean);
       var bodyText = bodyEl.textContent || '';
-      var result = Detector.analyzeEmail({ from: from, displayName: displayName, subject: subject, bodyText: bodyText, links: links, attachments: attachments });
+      var result = Detector.analyzeEmail({ from: from, displayName: displayName, subject: subject, bodyText: bodyText, links: links, attachments: attachments, replyTo: replyTo, auth: auth });
       var ioc = IOC ? IOC.extract(subject + '\n' + bodyText, attachments) : { indicators: [], counts: {} };
-      // Gmail's rendered page has no raw Authentication-Results header;
-      // parse whatever (empty) string we have, so auth stays UNVERIFIED.
-      var auth = Detector.parseAuthResults('');
       var scan = {
         id: 'scan-' + Date.now() + '-' + Math.floor(Math.random() * 1e6),
         at: new Date().toISOString(),
@@ -157,7 +186,13 @@
         score: result.score, level: result.level, confidence: result.confidence,
         categories: result.categories, reasons: result.reasons,
         riskyLinks: result.riskyLinks, iocs: ioc.indicators, iocCounts: ioc.counts,
-        auth: auth, source: 'gmail-scan',
+        auth: auth, authSource: fromApi ? 'gmail-api' : 'none', source: 'gmail-scan',
+        headers: fromApi ? {
+          authenticationResults: hdr['authentication-results'][0],
+          returnPath: (hdr['return-path'] || [''])[0], replyTo: replyTo,
+          messageId: (hdr['message-id'] || [''])[0], date: (hdr['date'] || [''])[0],
+          received: hdr['received'] || [],
+        } : null,
       };
       reportScan(scan);
       if (result.level === 'SAFE') {
@@ -166,7 +201,6 @@
       }
       injectPanel(bodyEl, result, ioc, auth, scan);
       guardLinks(bodyEl, result);
-    });
   }
 
   function scanInboxList() {

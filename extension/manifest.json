@@ -1,1 +1,67 @@
-{"action":{"default_icon":{"128":"icons/icon128.png","16":"icons/icon16.png","48":"icons/icon48.png"},"default_popup":"popup/popup.html","default_title":"MailGuard AI"},"background":{"service_worker":"src/background.js","type":"module"},"content_scripts":[{"css":["src/content.css"],"js":["src/detector.js","src/ioc.js","src/content.js"],"matches":["https://mail.google.com/*"],"run_at":"document_idle"}],"description":"AI-powered email threat detection and digital forensics for Gmail. Scans opened emails locally, flags phishing and BEC, and opens a full investigation dashboard. No email content leaves your browser.","host_permissions":["https://mail.google.com/*"],"icons":{"128":"icons/icon128.png","16":"icons/icon16.png","48":"icons/icon48.png"},"manifest_version":3,"name":"MailGuard AI","options_page":"options/options.html","permissions":["storage","activeTab","notifications"],"version":"1.0.0","web_accessible_resources":[{"matches":["https://mail.google.com/*"],"resources":["dashboard/*"]}]}
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_popup": "popup/popup.html",
+    "default_title": "MailGuard AI"
+  },
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "css": [
+        "src/content.css"
+      ],
+      "js": [
+        "src/detector.js",
+        "src/ioc.js",
+        "src/content.js"
+      ],
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "AI-powered email threat detection and digital forensics for Gmail. Scans opened emails locally, flags phishing and BEC, and opens a full investigation dashboard. No email content leaves your browser.",
+  "host_permissions": [
+    "https://mail.google.com/*",
+    "https://gmail.googleapis.com/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "MailGuard AI",
+  "options_page": "options/options.html",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "notifications",
+    "identity"
+  ],
+  "version": "1.0.0",
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "resources": [
+        "dashboard/*"
+      ]
+    }
+  ],
+  "oauth2": {
+    "client_id": "REPLACE_WITH_YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/gmail.metadata"
+    ]
+  }
+}

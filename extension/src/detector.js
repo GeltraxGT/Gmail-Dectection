@@ -237,6 +237,12 @@
       }
     }
 
+    // 2b. Real authentication results (only when the header was actually read).
+    var auth = input.auth || {};
+    if (auth.spf === 'fail') add(20, 'SPF check failed: the sending server is not authorised for this domain (from Authentication-Results).');
+    if (auth.dkim === 'fail') add(15, 'DKIM signature failed: the message may have been altered or forged (from Authentication-Results).');
+    if (auth.dmarc === 'fail') add(30, 'DMARC failed: the From domain is likely spoofed (from Authentication-Results).');
+
     // 3. Urgency / pressure language.
     var urgencyHits = URGENCY_PATTERNS.filter(function (re) { return re.test(combined); });
     if (urgencyHits.length) {
@@ -298,6 +304,7 @@
     cat('malware', /risky attachment/i);
     cat('urgency', /urgent\/threatening/i);
     cat('reply-to-mismatch', /Reply-To address/i);
+    cat('spoofing', /SPF check failed|DKIM signature failed|DMARC failed/i);
     if (!categories.length && level !== 'SAFE') categories.push('suspicious');
     if (!categories.length) categories.push('none');
     // Confidence is a heuristic estimate of the score, not a measured

@@ -9,8 +9,10 @@ test('manifest is MV3, Gmail-only, minimal permissions', () => {
   const m = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
   assert.equal(m.manifest_version, 3);
   assert.equal(m.name, 'MailGuard AI');
-  assert.deepEqual(m.permissions.sort(), ['activeTab', 'notifications', 'storage']);
-  assert.deepEqual(m.host_permissions, ['https://mail.google.com/*']);
+  assert.deepEqual(m.permissions.sort(), ['activeTab', 'identity', 'notifications', 'storage']);
+  assert.deepEqual(m.host_permissions, ['https://mail.google.com/*', 'https://gmail.googleapis.com/*']);
+  // Gmail API: headers only, never full mailbox read.
+  assert.deepEqual(m.oauth2.scopes, ['https://www.googleapis.com/auth/gmail.metadata']);
   assert.equal(m.background.service_worker, 'src/background.js');
   assert.equal(m.action.default_popup, 'popup/popup.html');
   assert.equal(m.options_page, 'options/options.html');

@@ -17,4 +17,16 @@
       document.getElementById('saved').textContent = 'Scan history cleared.';
     });
   });
+  function gmail(type, okText, failText) {
+    chrome.runtime.sendMessage({ type: type }, function (res) {
+      document.getElementById('gmailStatus').textContent = res && res.ok ? okText : failText;
+    });
+  }
+  document.getElementById('gmailConnect').addEventListener('click', function () {
+    gmail('MAILGUARD_GMAIL_CONNECT', 'Connected. Open an email in Gmail to see verified authentication.',
+      'Not connected. Check the OAuth client_id in manifest.json (see README).');
+  });
+  document.getElementById('gmailDisconnect').addEventListener('click', function () {
+    gmail('MAILGUARD_GMAIL_DISCONNECT', 'Disconnected.', 'Disconnect failed.');
+  });
 })();

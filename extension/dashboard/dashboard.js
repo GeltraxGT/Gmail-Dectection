@@ -154,7 +154,10 @@
       '<h3>Why it was flagged</h3><ul>' + (m.reasons || []).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
       '<h3>Sender &amp; authentication</h3><table>' +
       '<tr><td>From</td><td>' + esc(m.displayName || '') + ' &lt;' + esc(m.from || 'unknown') + '&gt;</td></tr>' +
-      (m.replyTo ? '<tr><td>Reply-To</td><td><code>' + esc(m.replyTo) + '</code></td></tr>' : '') +
+      (m.headers ? '<tr><td>Return-Path</td><td><code>' + esc(m.headers.returnPath) + '</code></td></tr>' +
+        '<tr><td>Received hops</td><td>' + (m.headers.received || []).map(function (r) { return '<code>' + esc(r) + '</code>'; }).join('<br>') + '</td></tr>' +
+        '<tr><td>Authentication-Results</td><td><code>' + esc(m.headers.authenticationResults) + '</code></td></tr>' : '') +
+      (m.replyTo || (m.headers && m.headers.replyTo) ? '<tr><td>Reply-To</td><td><code>' + esc(m.replyTo || m.headers.replyTo) + '</code></td></tr>' : '') +
       '<tr><td>SPF / DKIM / DMARC</td><td>' + esc(auth.spf) + ' / ' + esc(auth.dkim) + ' / ' + esc(auth.dmarc) +
       ' — unverified means the header was not seen, not that it failed.</td></tr>' +
       '<tr><td>Risky links</td><td>' + (m.riskyLinks || []).map(function (l) { return '<code>' + esc(l.href) + '</code>'; }).join('<br>') + '</td></tr>' +

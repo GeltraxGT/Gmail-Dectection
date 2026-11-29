@@ -18,8 +18,12 @@
   <label><input type="checkbox" id="sampleData" checked> Show sample malicious mails in the dashboard (labelled SAMPLE — useful before any real mail is scanned)</label>
   <p><button id="clear" type="button">Clear saved scan history</button></p>
   <p id="saved" class="fine" aria-live="polite"></p>
+  <h2>Gmail API (optional)</h2>
+  <p class="fine">Connect to read real SPF / DKIM / DMARC, Return-Path and Received headers. Uses the read-only <code>gmail.metadata</code> scope: headers only, never message bodies or attachments. Without it, authentication shows UNVERIFIED.</p>
+  <p><button id="gmailConnect" type="button">Connect Gmail</button> <button id="gmailDisconnect" type="button">Disconnect</button></p>
+  <p id="gmailStatus" class="fine" aria-live="polite"></p>
   <h2>Privacy</h2>
-  <p class="fine">All detection runs locally in your browser. No email content is sent to any server in Milestone 1 — there is no backend. Threat-intelligence integrations (VirusTotal, AbuseIPDB, URLhaus) are not connected. Scan history is stored only in this browser (chrome.storage.local) and can be cleared above.</p>
+  <p class="fine">All detection runs locally in your browser. No email content is sent to any server — there is no backend. If you connect Gmail, the extension calls Google's Gmail API directly to read message headers only. Threat-intelligence integrations (VirusTotal, AbuseIPDB, URLhaus) are not connected. Scan history is stored only in this browser (chrome.storage.local) and can be cleared above.</p>
   <script src="options.js"></script>
 </body>
 </html>

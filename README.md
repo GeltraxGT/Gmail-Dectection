@@ -28,6 +28,24 @@ Architecture + analysis: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
    suspicious. Click the extension icon for the popup, or **Open
    Dashboard** to see malicious mails, IOCs and forensic detail.
 
+## Gmail API (Milestone 2, optional): real SPF / DKIM / DMARC
+
+Gmail's page hides raw headers, so without this, authentication shows
+UNVERIFIED. To read real headers:
+
+1. Load the extension unpacked and copy its **ID** from `chrome://extensions`.
+2. Google Cloud Console → enable **Gmail API** → OAuth consent screen
+   (add yourself as a test user) → Credentials → **OAuth client ID** →
+   type **Chrome Extension**, item ID = the extension ID.
+3. Put the client ID in `extension/manifest.json` → `oauth2.client_id`, reload.
+4. MailGuard **Settings → Connect Gmail**.
+
+Scope is `gmail.metadata` (headers + labels only, no bodies, no
+attachments). On each opened email the background worker fetches
+Authentication-Results, Return-Path, Reply-To and Received headers;
+SPF/DKIM/DMARC failures add to the risk score and the panel says
+the result came from the header. Not connected → UNVERIFIED, as before.
+
 ## Dashboard
 
 Open it from the popup (**Open Dashboard**) or load
@@ -51,8 +69,7 @@ risk colours, green for verified checks.
 - **Headers are visible-page only.** Gmail's rendered page does not
   expose full SPF/DKIM/DMARC or raw MIME. The panel never claims an
   authentication check passed unless it actually saw the header.
-  Full forensics needs the optional Gmail API integration (not built
-  yet — see `docs/ARCHITECTURE.md`).
+  Connect the optional Gmail API (above) for real header results.
 - **No threat-intel APIs wired yet.** VirusTotal / AbuseIPDB /
   URLhaus are listed as *not connected* in the dashboard. The
   detector, IOC extraction and scoring all run locally; no email
@@ -68,7 +85,7 @@ risk colours, green for verified checks.
 ## Tests
 
 ```sh
-npm test            # unit + packaging: 13/13 green, Node ≥ 18, no dependencies
+npm test            # unit + packaging: 14/14 green, Node ≥ 18, no dependencies
 npm run test:browser  # real-browser checks: 33/33 green (see below)
 ```
 
