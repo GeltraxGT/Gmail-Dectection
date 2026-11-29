@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MailGuard AI — Settings</title>
+  <style>
+    body { font-family: Roboto, Arial, sans-serif; color: #202124; max-width: 640px; margin: 32px auto; padding: 0 20px; line-height: 1.6; }
+    h1 { color: #0b1f3a; } label { display: block; margin: 12px 0; }
+    .fine { color: #5f6368; font-size: 13px; }
+    button { background: #0b1f3a; color: #fff; border: none; border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>🛡️ MailGuard AI — Settings</h1>
+  <label><input type="checkbox" id="enabled" checked> Automatic scanning when an email is opened</label>
+  <label><input type="checkbox" id="notify" checked> Notify me when a high-risk email is detected</label>
+  <label><input type="checkbox" id="sampleData" checked> Show sample malicious mails in the dashboard (labelled SAMPLE — useful before any real mail is scanned)</label>
+  <p><button id="clear" type="button">Clear saved scan history</button></p>
+  <p id="saved" class="fine" aria-live="polite"></p>
+  <h2>Privacy</h2>
+  <p class="fine">All detection runs locally in your browser. No email content is sent to any server in Milestone 1 — there is no backend. Threat-intelligence integrations (VirusTotal, AbuseIPDB, URLhaus) are not connected. Scan history is stored only in this browser (chrome.storage.local) and can be cleared above.</p>
+  <script src="options.js"></script>
+</body>
+</html>

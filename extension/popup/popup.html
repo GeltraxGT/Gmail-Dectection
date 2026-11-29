@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MailGuard AI</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <span class="logo" aria-hidden="true">🛡️</span>
+    <div>
+      <h1>MailGuard AI</h1>
+      <p>Threat detection for Gmail</p>
+    </div>
+    <label class="toggle" title="Turn protection on or off">
+      <input type="checkbox" id="enabled" checked>
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <p id="status" class="status on">Protection is ON. Opened emails are scanned automatically.</p>
+
+  <dl class="stats">
+    <div><dt>Emails scanned</dt><dd id="scanned">0</dd></div>
+    <div><dt>Flagged</dt><dd id="flagged">0</dd></div>
+    <div><dt>High risk</dt><dd id="high">0</dd></div>
+  </dl>
+
+  <section class="urlcheck">
+    <h2>Quick URL checker</h2>
+    <p>Paste a link from any email. It is checked locally — never opened.</p>
+    <input id="url" type="text" placeholder="https://example.com/verify" autocomplete="off">
+    <button id="checkUrl" type="button">Check URL</button>
+    <p id="urlResult" class="url-result" aria-live="polite"></p>
+  </section>
+
+  <section>
+    <h2>Recent threats</h2>
+    <ul id="recent" class="recent"><li class="muted">No threats detected yet.</li></ul>
+  </section>
+
+  <button id="openDashboard" type="button" class="primary">Open Investigation Dashboard</button>
+
+  <p class="fine">
+    All checks run locally in your browser — no email content is sent
+    anywhere. Heuristic protection, not a guarantee: if in doubt, go to
+    the official site or app directly, never via a link in a suspicious email.
+  </p>
+  <p class="fine">Threat intelligence (VirusTotal, AbuseIPDB, URLhaus): not connected yet.</p>
+
+  <script src="../src/detector.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
