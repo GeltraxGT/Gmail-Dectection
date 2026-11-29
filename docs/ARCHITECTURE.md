@@ -99,6 +99,29 @@ in the brief). Applied, not copied:
 - Risk colours (from the md): critical red, high orange, warning
   yellow, verified green. Never a "safe" green for an unscanned mail.
 
+## Verification status (2026-11-29)
+
+**Verified in a real browser (Chromium via Playwright, `tests/browser-verify.js`):**
+33/33 checks, zero console/page errors — dashboard render, filters,
+search, detail + evidence hash, infrastructure graph, AI assistant,
+raw-email analyzer, Gmail panel/banner/link guard on a simulated
+Gmail DOM, popup render. The unpacked extension also loads in
+Chromium for real: background service worker running, popup and
+dashboard under `chrome-extension://`, no errors.
+
+**Fixed by that verification:** favicon 404 (icons now linked),
+popup crashing when `chrome.storage` is absent (guarded), raw-email
+From line duplicating name + address (proper header parse), detail
+mislabeling raw-email scans as "Real Gmail scan", graph edge labels
+overlapping node labels (halo added).
+
+**Built since Milestone 1 (client-side, no keys needed):** raw-email
+analyzer (paste Show-original text → full header analysis with real
+SPF/DKIM/DMARC + Received hops), infrastructure relationship graph
+(SVG, edges only from the mail's own data), rule-based AI
+investigation assistant (answers only from extracted data),
+case-status management (persisted), Print / Save-as-PDF report.
+
 ## Manual verification (live Gmail — not done in sandbox)
 
 No signed-in Chrome exists in this sandbox, so do this once, on a

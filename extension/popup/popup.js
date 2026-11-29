@@ -7,6 +7,9 @@
   function el(id) { return document.getElementById(id); }
 
   function render() {
+    // Outside the extension (plain-page preview) chrome.storage does
+    // not exist — show zeros instead of throwing.
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
     chrome.storage.local.get(
       { enabled: true, scannedCount: 0, flaggedCount: 0, scans: [] },
       function (d) {
@@ -32,7 +35,9 @@
   }
 
   el('enabled').addEventListener('change', function (e) {
-    chrome.storage.local.set({ enabled: e.target.checked }, render);
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.local.set({ enabled: e.target.checked }, render);
+    } else { render(); }
   });
 
   el('checkUrl').addEventListener('click', function () {
@@ -50,7 +55,11 @@
   });
 
   el('openDashboard').addEventListener('click', function () {
-    chrome.runtime.sendMessage({ type: 'MAILGUARD_OPEN_DASHBOARD' });
+    if (typeof chrome !== 'undefined' && chrome.runtime) {
+      chrome.runtime.sendMessage({ type: 'MAILGUARD_OPEN_DASHBOARD' });
+    } else {
+      window.open('../dashboard/dashboard.html', '_blank');
+    }
   });
 
   render();

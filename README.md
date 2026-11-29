@@ -68,11 +68,31 @@ risk colours, green for verified checks.
 ## Tests
 
 ```sh
-npm test
+npm test            # unit + packaging: 13/13 green, Node ≥ 18, no dependencies
+npm run test:browser  # real-browser checks: 33/33 green (see below)
 ```
 
-Node ≥ 18, no dependencies. Covers the detector (CEO fraud, BEC,
-PayPal spoof, legit mail), IOC extraction, and the manifest.
+Unit tests cover the detector (CEO fraud, BEC, PayPal spoof, legit
+mail), IOC extraction, auth-header handling, and the manifest.
+
+**Browser verification (2026-11-29, real Chromium via Playwright):**
+`tests/browser-verify.js` drives the actual dashboard and a simulated
+Gmail page in a real DOM — 33/33 checks green, zero console/page
+errors. It verified: dashboard stats/highlights/categories/list,
+HIGH + source + search + category filters, forensic detail with a
+64-hex SHA-256 evidence hash, infrastructure graph, AI assistant
+answers, raw-email analyzer (HIGH 95, real `spf=fail` verdict),
+Gmail panel injection (HIGH 100/100, auth unverified), inbox flag,
+link-guard modal with safe default, popup render — and the unpacked
+extension itself loading in Chromium (background service worker
+running, popup + dashboard under `chrome-extension://`, no errors).
+Needs `playwright-core` + a Chromium binary
+(`MAILGUARD_CHROME` env, defaults to the VM's Playwright Chromium);
+run it from a scratch install, it is not part of `npm test`.
+
+**Still not verified:** live Gmail with a signed-in Google account
+(no such session exists in this sandbox). The 4 manual checks are in
+`docs/ARCHITECTURE.md` — do them once on a real machine.
 
 ## Pushes
 

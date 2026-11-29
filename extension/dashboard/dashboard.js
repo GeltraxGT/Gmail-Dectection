@@ -42,17 +42,18 @@
 
   function loadMails(done) {
     var samples = (window.MailGuardSamples ? window.MailGuardSamples.SAMPLE_MAILS : []).slice();
-    function finish(real, showSamples) {
+    function finish(real, showSamples, statusMap) {
       var mails = (real || []).concat(showSamples === false ? [] : samples);
+      mails.forEach(function (m) { if (statusMap && statusMap[m.id]) m.status = statusMap[m.id]; });
       mails.sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
       done(mails, real ? real.length : 0, showSamples !== false ? samples.length : 0);
     }
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.get({ scans: [], sampleData: true }, function (d) {
-        finish(d.scans || [], d.sampleData !== false);
+      chrome.storage.local.get({ scans: [], sampleData: true, caseStatus: {} }, function (d) {
+        finish(d.scans || [], d.sampleData !== false, d.caseStatus || {});
       });
     } else {
-      finish([], true);
+      finish([], true, {});
     }
   }
 
@@ -145,7 +146,11 @@
     }).join('');
     var body = '<p><span class="badge ' + m.level + '">' + m.level + '</span> ' +
       '<strong>' + m.score + '/100</strong> · confidence ' + (m.confidence || '—') + '% (heuristic) · ' +
-      esc(m.caseId || m.id) + (m.source === 'sample' ? ' · <span class="sample-tag">SAMPLE</span>' : ' · Real Gmail scan') + '</p>' +
+      esc(m.caseId || m.id) + (m.source === 'sample' ? ' · <span class="sample-tag">SAMPLE</span>' : m.source === 'raw-email' ? ' · Raw email analysis' : ' · Real Gmail scan') + '</p>' +
+      '<p class="status-row"><label>Case status <select id="caseStatus">' +
+      ['Investigating', 'Quarantined', 'Resolved', 'False positive'].map(function (s) {
+        return '<option' + (m.status === s ? ' selected' : '') + '>' + s + '</option>';
+      }).join('') + '</select></label></p>' +
       '<h3>Why it was flagged</h3><ul>' + (m.reasons || []).map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
       '<h3>Sender &amp; authentication</h3><table>' +
       '<tr><td>From</td><td>' + esc(m.displayName || '') + ' &lt;' + esc(m.from || 'unknown') + '&gt;</td></tr>' +
@@ -156,12 +161,21 @@
       '</table>' +
       '<h3>Indicators of compromise</h3>' +
       '<table><tr><th>Type</th><th>Indicator</th><th>Threat intel</th></tr>' + iocRows + '</table>' +
-      '<h3>Infrastructure</h3><p class="fine">Sender → domain → IP → URL links are listed from the extracted IOCs above. ' +
-      'A drawn relationship graph (React Flow) is a later milestone; no connection is shown here without a source.</p>' +
+      '<h3>Infrastructure relationship graph</h3><div class="graph">' + buildGraph(m) + '</div>' +
+      '<p class="fine">Every edge comes from this mail’s own extracted data — sender, domain, URLs and IPs. No connection is drawn without a source.</p>' +
+      '<h3>AI investigation assistant</h3><div class="qa-box">' +
+      '<p class="fine">Rule-based answers from this mail’s actual extracted data and findings — not an LLM, and it never invents facts. Ask about this email:</p>' +
+      '<div class="qa-suggest">' +
+      ['Why is this email suspicious?', 'Is the sender impersonating someone?', 'What is the source IP?', 'Which links are suspicious?', 'What do the headers say?', 'What should I do next?', 'Summarize the evidence.'].map(function (q) {
+        return '<button type="button" data-q="' + esc(q) + '">' + esc(q) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="qa-row"><input id="qaInput" type="text" placeholder="Ask about this email…" aria-label="Ask about this email"><button type="button" class="btn-primary" id="qaAsk">Ask</button></div>' +
+      '<div class="qa-answer" id="qaAnswer" aria-live="polite">Pick a question above, or ask your own.</div></div>' +
       '<h3>Forensic timeline</h3><ul>' + timeline + '</ul>' +
       '<h3>Evidence</h3><p>Evidence hash (SHA-256 of the stored mail text, computed now):<br><code id="evidenceHash">computing…</code></p>' +
       '<div class="actions">' +
       '<button type="button" class="primary" id="exportJson">Export case as JSON</button>' +
+      '<button type="button" id="printReport">Print / Save as PDF</button>' +
       '<button type="button" id="copyHash">Copy evidence hash</button></div>';
     document.getElementById('detailBody').innerHTML = body;
     document.getElementById('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -182,6 +196,151 @@
       var h = document.getElementById('evidenceHash').textContent;
       if (navigator.clipboard) navigator.clipboard.writeText(h);
     });
+    document.getElementById('printReport').addEventListener('click', function () { window.print(); });
+    document.getElementById('caseStatus').addEventListener('change', function (e) {
+      m.status = e.target.value;
+      saveCaseStatus(m.id, m.status);
+      renderList();
+    });
+    var qa = document.getElementById('qaAnswer');
+    document.querySelectorAll('.qa-suggest button').forEach(function (b) {
+      b.addEventListener('click', function () { qa.textContent = answerQuestion(m, b.getAttribute('data-q')); });
+    });
+    document.getElementById('qaAsk').addEventListener('click', function () {
+      var q = document.getElementById('qaInput').value.trim();
+      qa.textContent = q ? answerQuestion(m, q) : 'Type a question first.';
+    });
+    document.getElementById('qaInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') document.getElementById('qaAsk').click();
+    });
+  }
+
+  function saveCaseStatus(id, status) {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get({ caseStatus: {} }, function (d) {
+        var map = d.caseStatus || {};
+        map[id] = status;
+        chrome.storage.local.set({ caseStatus: map });
+      });
+    }
+  }
+
+  /* Infrastructure graph: layered SVG, edges only from this mail's data. */
+  function buildGraph(m) {
+    var nodes = [{ label: 'Email', sub: (m.subject || '').slice(0, 28), x: 90, y: 110, color: '#0b1f3a' }];
+    var edges = [];
+    var y = 30;
+    function addNode(label, sub, x, color, fromIdx, edgeLabel) {
+      var idx = nodes.length;
+      nodes.push({ label: label, sub: sub, x: x, y: y, color: color });
+      y += 70;
+      if (y > 220) y = 30;
+      if (fromIdx != null) edges.push([fromIdx, idx, edgeLabel || '']);
+      return idx;
+    }
+    var senderIdx = addNode('Sender', m.from || 'unknown', 300, '#1a73e8', 0, 'sent by');
+    var domain = (m.from || '').split('@')[1] || '';
+    var domainIdx = domain ? addNode('Domain', domain, 520, '#0e7490', senderIdx, 'domain of') : senderIdx;
+    (m.iocs || []).slice(0, 6).forEach(function (i) {
+      if (i.type === 'url') addNode('URL', i.value.slice(0, 30), 760, '#c5221f', domainIdx, 'links to');
+      else if (i.type === 'ipv4' || i.type === 'ipv6') addNode('IP', i.value, 760, '#e8710a', domainIdx, 'resolves to');
+      else if (i.type === 'domain') addNode('Domain', i.value, 760, '#0e7490', senderIdx, 'mentions');
+    });
+    if (nodes.length === 3 && !domain) return '<p class="fine">Not enough extracted data to draw a graph for this mail.</p>';
+    var w = 900, h = 240;
+    var svg = '<svg width="' + w + '" height="' + h + '" role="img" aria-label="Infrastructure relationship graph">';
+    edges.forEach(function (e) {
+      var a = nodes[e[0]], b = nodes[e[1]];
+      svg += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="#94a3b8" stroke-width="1.5"/>';
+      if (e[2]) svg += '<text x="' + ((a.x + b.x) / 2) + '" y="' + ((a.y + b.y) / 2 - 8) + '" font-size="10" fill="#5f6368" text-anchor="middle" style="paint-order:stroke;stroke:#f8f9fa;stroke-width:4px">' + esc(e[2]) + '</text>';
+    });
+    nodes.forEach(function (n) {
+      svg += '<circle cx="' + n.x + '" cy="' + n.y + '" r="26" fill="' + n.color + '"/>' +
+        '<text x="' + n.x + '" y="' + (n.y + 4) + '" font-size="11" fill="#fff" text-anchor="middle" font-weight="700">' + esc(n.label.slice(0, 6)) + '</text>' +
+        '<text x="' + n.x + '" y="' + (n.y + 42) + '" font-size="11" fill="#202124" text-anchor="middle">' + esc(n.sub) + '</text>';
+    });
+    return svg + '</svg>';
+  }
+
+  /* Rule-based investigation assistant: answers only from this mail. */
+  function answerQuestion(m, q) {
+    var s = q.toLowerCase();
+    var auth = m.auth || {};
+    var ips = (m.iocs || []).filter(function (i) { return i.type === 'ipv4' || i.type === 'ipv6'; });
+    var urls = (m.iocs || []).filter(function (i) { return i.type === 'url'; });
+    if (/why|suspic/.test(s)) {
+      return 'This email scored ' + m.score + '/100 (' + m.level + ', confidence ' + (m.confidence || '—') + '%).\n' +
+        (m.reasons || []).map(function (r) { return '• ' + r; }).join('\n');
+    }
+    if (/impersonat|spoof|pretend|claim/.test(s)) {
+      var imp = (m.reasons || []).filter(function (r) { return /Claims to be|lookalike/i.test(r); });
+      return imp.length ? imp.join('\n') : 'No impersonation signal was found in this email — the sender name matches no known brand in the detector, or the domain is consistent with the display name.';
+    }
+    if (/source ip|ip address|where.*from|sender ip/.test(s)) {
+      return ips.length ? 'Source IP(s) extracted from this email: ' + ips.map(function (i) { return i.value; }).join(', ') + '.\nThreat intel is not connected, so no reputation is available for these IPs yet.' :
+        'No source IP was extracted from this email. Gmail’s rendered page does not expose Received headers — paste the raw email (Show original) into “Analyze a raw email” to get the full hop list.';
+    }
+    if (/link|url/.test(s)) {
+      return (m.riskyLinks || []).length ? 'Suspicious links:\n' + m.riskyLinks.map(function (l) { return '• ' + l.href + ' — ' + l.reasons.join(' '); }).join('\n') :
+        (urls.length ? 'URLs found, none flagged as risky: ' + urls.map(function (u) { return u.value; }).join(', ') : 'No links were found in this email.');
+    }
+    if (/header|spf|dkim|dmarc|auth/.test(s)) {
+      return 'SPF: ' + auth.spf + ', DKIM: ' + auth.dkim + ', DMARC: ' + auth.dmarc + '.\n' +
+        (auth.spf === 'unverified' ? '“Unverified” means the Authentication-Results header was not seen — Gmail’s rendered page does not expose it. Paste the raw email into “Analyze a raw email” for a real header verdict.' : 'These values came from the Authentication-Results header that was actually seen.');
+    }
+    if (/do next|should i|action|next step/.test(s)) {
+      return m.level === 'HIGH' ? 'Do not click any link, do not reply, do not download attachments. Verify the request through a known channel (official site/app, or a phone number you already have). Mark the case Quarantined and, if it asked for money or credentials, tell your IT/security team.' :
+        'No urgent action is needed, but stay cautious: do not trust links in the mail alone. If anything about it feels off, verify through the official site or app directly.';
+    }
+    if (/summar/.test(s)) {
+      return 'Summary: "' + (m.subject || '') + '" from ' + (m.from || 'unknown') + ' scored ' + m.score + '/100 (' + m.level + '). Categories: ' + (m.categories || []).join(', ') + '. IOCs: ' + (m.iocs || []).length + ' (' + Object.keys(m.iocCounts || {}).map(function (k) { return k + ' ' + m.iocCounts[k]; }).join(', ') + '). Status: ' + (m.status || 'Investigating') + '.';
+    }
+    return 'I can answer from this email’s extracted data — try: why is it suspicious, is the sender impersonating someone, what is the source IP, which links are suspicious, what do the headers say, what should I do next, or summarize the evidence.';
+  }
+
+  /* Raw-email (.eml / Show-original) parser — Milestone 3 header analysis. */
+  function parseRawEmail(text) {
+    var head = text, body = '';
+    var split = text.split(/\r?\n\r?\n/);
+    if (split.length > 1) { head = split[0]; body = split.slice(1).join('\n\n'); }
+    // Unfold continuation lines.
+    head = head.replace(/\r?\n[ \t]+/g, ' ');
+    function header(name) {
+      var m = new RegExp('^' + name + ':\\s*(.*)$', 'im').exec(head);
+      return m ? m[1].trim() : '';
+    }
+    var links = [];
+    var linkRe = /https?:\/\/[^\s<>"')]+/gi, lm;
+    while ((lm = linkRe.exec(body)) !== null) links.push({ text: lm[0], href: lm[0] });
+    var attachments = [];
+    var attRe = /filename="?([^"\r\n;]+)"?/gi, am;
+    while ((am = attRe.exec(text)) !== null) attachments.push(am[1]);
+    var authHeader = header('Authentication-Results');
+    var auth = (window.PhishingDetector ? window.PhishingDetector.parseAuthResults(authHeader) : { spf: 'unverified', dkim: 'unverified', dmarc: 'unverified' });
+    var fromRaw = header('From'), subject = header('Subject'), replyTo = header('Reply-To');
+    // Split "Name <a@b.com>" into display name and address (was: whole
+    // header used as both, which duplicated the From line in detail).
+    var fromMatch = /^(.*?)\s*<([^>]+)>\s*$/.exec(fromRaw);
+    var from = fromMatch ? fromMatch[2].trim() : fromRaw;
+    var displayName = fromMatch ? fromMatch[1].replace(/["']/g, '').trim() : '';
+    var result = window.PhishingDetector.analyzeEmail({ from: from, displayName: displayName, subject: subject, bodyText: body, links: links, attachments: attachments, replyTo: replyTo });
+    var ioc = window.MailGuardIOC ? window.MailGuardIOC.extract(subject + '\n' + body, attachments) : { indicators: [], counts: {} };
+    var received = (head.match(/^Received:.*$/gim) || []).length;
+    return {
+      id: 'scan-' + Date.now(), caseId: 'CASE-' + Date.now().toString(36).toUpperCase(),
+      source: 'raw-email', at: new Date().toISOString(),
+      from: from, displayName: displayName, subject: subject, replyTo: replyTo || undefined,
+      score: result.score, level: result.level, confidence: result.confidence,
+      categories: result.categories, reasons: result.reasons,
+      riskyLinks: result.riskyLinks, iocs: ioc.indicators, iocCounts: ioc.counts,
+      auth: auth, status: result.level === 'HIGH' ? 'Quarantined' : 'Investigating',
+      bodyText: body,
+      timeline: [
+        { at: new Date().toISOString(), event: 'Raw email pasted and analyzed in the dashboard' },
+        { at: new Date().toISOString(), event: 'Header analysis: ' + received + ' Received hop(s), SPF ' + auth.spf + ' / DKIM ' + auth.dkim + ' / DMARC ' + auth.dmarc },
+        { at: new Date().toISOString(), event: 'MailGuard scan: ' + result.level + ' ' + result.score + '/100' },
+      ],
+    };
   }
 
   function renderAll(realCount, sampleCount) {
@@ -226,6 +385,36 @@
   document.getElementById('search').addEventListener('input', function (e) {
     state.query = e.target.value.trim();
     renderList();
+  });
+
+  document.getElementById('analyzeRaw').addEventListener('click', function () {
+    var text = document.getElementById('rawEmail').value;
+    var out = document.getElementById('rawResult');
+    if (!text.trim()) { out.textContent = 'Paste an email first.'; out.className = 'raw-result'; return; }
+    var scan = parseRawEmail(text);
+    state.mails.unshift(scan);
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get({ scans: [] }, function (d) {
+        var scans = d.scans || [];
+        scans.unshift(scan);
+        chrome.storage.local.set({ scans: scans.slice(0, 50) });
+      });
+    }
+    out.textContent = 'Analyzed: ' + scan.level + ' ' + scan.score + '/100 — ' + scan.subject +
+      ' (SPF ' + scan.auth.spf + ' / DKIM ' + scan.auth.dkim + ' / DMARC ' + scan.auth.dmarc + '). Added to Malicious Mails below.';
+    out.className = 'raw-result ' + (scan.level === 'HIGH' ? 'bad' : scan.level === 'SUSPICIOUS' ? 'warn' : 'ok');
+    renderAll(state.mails.filter(function (m) { return m.source !== 'sample'; }).length,
+      state.mails.filter(function (m) { return m.source === 'sample'; }).length);
+    showDetail(scan.id);
+  });
+  document.getElementById('loadSampleRaw').addEventListener('click', function () {
+    document.getElementById('rawEmail').value =
+      'From: PayPal Support <service@paypa1-secure.com>\n' +
+      'Subject: Your account will be suspended — verify now\n' +
+      'Reply-To: help@paypa1-secure.com\n' +
+      'Authentication-Results: spf=fail dkim=none dmarc=fail\n' +
+      'Received: from mail.paypa1-secure.com (45.148.10.12) by mx.google.com\n\n' +
+      'Dear customer, your PayPal account will be suspended within 24 hours. Verify your account immediately — enter your password at paypal.com/verify.';
   });
 
   loadMails(function (mails, realCount, sampleCount) {

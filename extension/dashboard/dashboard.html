@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MailGuard AI — Investigation Dashboard</title>
+  <link rel="icon" href="../icons/icon48.png">
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
@@ -38,6 +39,17 @@
       <h2>Categories</h2>
       <p class="section-sub">Threat types found in scanned and sample mails. Click a card to filter the list below.</p>
       <div class="cat-grid" id="catGrid"></div>
+    </section>
+
+    <section id="analyze">
+      <h2>Analyze a raw email</h2>
+      <p class="section-sub">Paste a full email (headers + body, e.g. from Gmail → Show original) to get the complete header analysis — SPF/DKIM/DMARC from the real <code>Authentication-Results</code> header, Received hops, and the full detector run. Nothing is uploaded; it all runs in this browser.</p>
+      <textarea id="rawEmail" rows="8" placeholder="From: PayPal Support &lt;service@paypa1-secure.com&gt;&#10;Subject: Your account will be suspended&#10;Authentication-Results: spf=fail dkim=none dmarc=fail&#10;&#10;Dear customer, verify your account immediately — enter your password…"></textarea>
+      <div class="actions-row">
+        <button id="analyzeRaw" type="button" class="btn-primary">Analyze this email</button>
+        <button id="loadSampleRaw" type="button" class="btn-ghost">Load a sample phishing email</button>
+      </div>
+      <p id="rawResult" class="raw-result" aria-live="polite"></p>
     </section>
 
     <section id="mails">
