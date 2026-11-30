@@ -110,13 +110,3 @@ run it from a scratch install, it is not part of `npm test`.
 **Still not verified:** live Gmail with a signed-in Google account
 (no such session exists in this sandbox). The 4 manual checks are in
 `docs/ARCHITECTURE.md` — do them once on a real machine.
-
-## Pushes
-
-Remote: `https://github.com/GeltraxGT/Gmail-Dectection.git`
-(GeltraxGT, public). Commits are feature-grouped, never one dump.
-Local git author is the noreply address, as always.
-Push method: plain `git push` cannot work here (the GT token is only
-swapped for api.github.com, and the SSH key is Geltrax69's, which is
-pull-only on this repo) — use `python3 scripts/push-to-github.py`,
-which replays unpushed local commits through the GitHub API.
