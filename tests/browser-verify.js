@@ -123,7 +123,7 @@ function check(name, ok, detail) {
     window.__savedScans = [];
     window.chrome = {
       storage: { local: { get: (defs, cb) => cb({ enabled: true }), set: () => {} } },
-      runtime: { sendMessage: (msg) => { if (msg && msg.type === 'MAILGUARD_SCAN') window.__savedScans.push(msg.scan); } },
+      runtime: { sendMessage: (msg, cb) => { if (msg && msg.type === 'MAILGUARD_SCAN') window.__savedScans.push(msg.scan); if (msg && msg.type === 'MAILGUARD_HEADERS' && cb) cb({ ok: false, reason: 'not-connected' }); } },
     };
   });
   await page2.addStyleTag({ path: EXT + '/src/content.css' });

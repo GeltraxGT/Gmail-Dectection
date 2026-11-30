@@ -86,3 +86,13 @@ test('every sample mail matches the detector exactly (score, level, confidence, 
     assert.deepEqual(r.reasons, m.reasons, m.id + ' reasons');
   }
 });
+
+test('real auth failures from Gmail API headers raise the score; passes do not', () => {
+  const base = { from: 'billing@acme-corp.com', displayName: 'Acme Billing', subject: 'Invoice', bodyText: 'See attached invoice.' };
+  const auth = D.parseAuthResults('mx.google.com; spf=fail smtp.mailfrom=acme-corp.com; dkim=fail; dmarc=fail (p=REJECT)');
+  const bad = D.analyzeEmail({ ...base, auth });
+  assert.equal(bad.level, 'HIGH');
+  assert.ok(bad.categories.includes('spoofing'));
+  const good = D.analyzeEmail({ ...base, auth: D.parseAuthResults('spf=pass dkim=pass dmarc=pass') });
+  assert.equal(good.score, D.analyzeEmail(base).score);
+});
