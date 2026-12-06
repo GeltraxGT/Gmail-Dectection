@@ -1,4 +1,4 @@
-# MailGuard AI — Hodda-Project
+# MailGuard AI —-Project
 
 AI-powered email threat detection and digital forensics, as a Chrome
 Extension for Gmail, with a full investigation dashboard.
