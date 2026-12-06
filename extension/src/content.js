@@ -90,8 +90,8 @@
     var susp = result.level === 'SUSPICIOUS';
     var cls = high ? 'mailguard-panel high' : susp ? 'mailguard-panel suspicious' : 'mailguard-panel safe';
     var title = high ? 'HIGH RISK — treat this email as phishing until proven otherwise'
-      : susp ? 'SUSPICIOUS — unusual indicators, investigate before acting'
-      : 'No significant threat indicators in the available analysis';
+      : susp ? 'REVIEW NEEDED — unusual indicators deserve a closer look'
+      : 'LOW RISK — no strong threat signals found in this scan';
     var panel = document.createElement('div');
     panel.className = cls;
     var rows = '<div class="mailguard-grid">' +
@@ -106,7 +106,7 @@
       ? '<ul>' + result.reasons.map(function (r) { return '<li>' + escapeHtml(r) + '</li>'; }).join('') + '</ul>'
       : '<p>No findings. That does not prove the email is safe.</p>';
     panel.innerHTML =
-      '<div class="mailguard-head"><strong>🛡️ MailGuard AI</strong><span>' + escapeHtml(title) + '</span></div>' +
+      '<div class="mailguard-head"><div class="mailguard-brand"><span class="mailguard-shield" aria-hidden="true">✦</span><strong>MailGuard AI</strong><span class="mailguard-source">Gmail message scan</span></div><span class="mailguard-verdict">' + escapeHtml(title) + '</span></div>' +
       rows +
       '<details class="mailguard-why"><summary>Why this email was flagged</summary>' + reasons + '</details>' +
       '<div class="mailguard-actions">' +
@@ -244,6 +244,19 @@
     }, 400);
   }
 
+  try {
+    chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
+      if (!msg || msg.type !== 'MAILGUARD_SCAN_CURRENT') return false;
+      document.querySelectorAll('div.a3s').forEach(function (bodyEl) {
+        delete bodyEl.dataset.mailguardDone;
+        var panel = bodyEl.parentElement && bodyEl.parentElement.querySelector('.mailguard-panel');
+        if (panel) panel.remove();
+      });
+      scanOpenedMessage();
+      sendResponse({ ok: true });
+      return true;
+    });
+  } catch (e) { /* preview pages do not expose runtime messaging */ }
   scan();
   try {
     new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });

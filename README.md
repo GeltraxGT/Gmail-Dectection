@@ -28,23 +28,44 @@ Architecture + analysis: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
    suspicious. Click the extension icon for the popup, or **Open
    Dashboard** to see malicious mails, IOCs and forensic detail.
 
-## Gmail API (Milestone 2, optional): real SPF / DKIM / DMARC
+## Gmail API (optional): real SPF / DKIM / DMARC headers
 
-Gmail's page hides raw headers, so without this, authentication shows
-UNVERIFIED. To read real headers:
+Gmail's rendered page hides original headers. The extension already has
+an OAuth flow and Gmail API header request, but you must configure your
+own Google Cloud OAuth client before **Connect Gmail** can work:
 
-1. Load the extension unpacked and copy its **ID** from `chrome://extensions`.
-2. Google Cloud Console → enable **Gmail API** → OAuth consent screen
-   (add yourself as a test user) → Credentials → **OAuth client ID** →
-   type **Chrome Extension**, item ID = the extension ID.
-3. Put the client ID in `extension/manifest.json` → `oauth2.client_id`, reload.
-4. MailGuard **Settings → Connect Gmail**.
+1. Load `extension/` unpacked in Chrome (`chrome://extensions`) and copy
+   the extension **ID** shown on its card.
+2. In Google Cloud Console, create/select a project and enable the
+   **Gmail API**.
+3. Configure the OAuth consent screen. For personal testing, choose the
+   appropriate user type and add the Google account you will use as a
+   test user if the app is in Testing mode.
+4. Create an **OAuth client ID** with application type **Chrome Extension**
+   and enter the extension ID from step 1 as its item ID.
+5. Copy the resulting client ID (it ends in
+   `.apps.googleusercontent.com`) into `extension/manifest.json` at
+   `oauth2.client_id`, replacing `REPLACE_WITH_YOUR_CLIENT_ID...`.
+6. Save the manifest, reload the extension in `chrome://extensions`, then
+   open the extension's **Settings → Connect Gmail** and approve access.
+7. Open an email in Gmail. MailGuard requests metadata for that message
+   and displays the actual Authentication-Results, Return-Path, Reply-To
+   and Received headers when Gmail returns them. Otherwise the result
+   remains UNVERIFIED.
 
-Scope is `gmail.metadata` (headers + labels only, no bodies, no
-attachments). On each opened email the background worker fetches
-Authentication-Results, Return-Path, Reply-To and Received headers;
-SPF/DKIM/DMARC failures add to the risk score and the panel says
-the result came from the header. Not connected → UNVERIFIED, as before.
+The requested OAuth scope is only `gmail.metadata` (message headers and
+labels; no message bodies or attachments). The Gmail API request is made
+by the extension's background worker for the message currently open in
+Gmail. Disconnect in Settings to revoke the cached authorization. Keep
+the extension ID registered in Google Cloud in sync with the ID Chrome
+shows; use a stable extension ID for ongoing development. Google may
+require OAuth verification before distributing an app broadly.
+
+The OAuth client ID is public extension configuration, not a password,
+but it is specific to your extension ID. Do not paste OAuth access
+tokens or other credentials into source files. Until you complete the
+steps above, clicking Connect Gmail will report that OAuth is not
+configured, and header checks stay UNVERIFIED.
 
 ## Dashboard
 

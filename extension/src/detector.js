@@ -290,6 +290,19 @@
       }
     }
 
+    // Official brand notifications can contain words such as "alert",
+    // "activity" or "shared" without being phishing. When the sender's
+    // display name matches a known brand and the address uses that brand's
+    // official domain, urgency language alone is weak evidence. Keep the
+    // result below the suspicious threshold unless a stronger signal exists.
+    var trustedBrandSender = from.domain && brandInText(displayName).some(function (brand) {
+      return isOfficialDomain(from.domain, brand);
+    });
+    var strongSignal = riskyLinks.length || input.replyTo || (input.attachments || []).some(function (name) {
+      return RISKY_ATTACHMENTS.indexOf('.' + lower(name).split('.').pop()) !== -1;
+    }) || auth.spf === 'fail' || auth.dkim === 'fail' || auth.dmarc === 'fail' ||
+      reasons.some(function (reason) { return /Claims to be|credential|password|Reply-To address|Business Email Compromise/i.test(reason); });
+    if (trustedBrandSender && !strongSignal) score = Math.min(score, 20);
     score = Math.max(0, Math.min(100, score));
     var level = score >= 60 ? 'HIGH' : score >= 30 ? 'SUSPICIOUS' : 'SAFE';
     // Categories, derived from the actual reasons found — never invented.
