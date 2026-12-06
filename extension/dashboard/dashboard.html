@@ -24,8 +24,17 @@
   <main>
     <section class="intro">
       <h1>Investigation Dashboard</h1>
-      <p>Every mail the extension flagged in Gmail — with the evidence behind each verdict. <span id="sampleNote"></span></p>
-      <p class="fine">Heuristic detection, not proof. A HIGH score means "treat as phishing until proven otherwise". Nothing here proves an email is safe.</p>
+      <p>Review detected email risks, inspect evidence, and decide what to do next.</p>
+      <p class="fine">Scores are heuristic signals, not proof. Treat HIGH-risk mail as phishing until you verify it through a trusted channel.</p>
+    </section>
+
+    <section class="data-status" aria-live="polite">
+      <div class="data-status-mark" aria-hidden="true">●</div>
+      <div></div>
+        <strong id="dataStatusTitle">Waiting for Gmail scans</strong>
+        <p id="dataStatusText">Open an email in Gmail to create your first real investigation.</p>
+      </div>
+      <span id="dataStatusBadge" class="data-badge">No real scans</span>
     </section>
 
     <section class="stats" id="stats" aria-label="Totals"></section>

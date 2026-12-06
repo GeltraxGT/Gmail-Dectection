@@ -6,6 +6,25 @@
 
   function el(id) { return document.getElementById(id); }
 
+  function renderGmailStatus() {
+    var status = el('gmailConnectionStatus');
+    if (typeof chrome === 'undefined' || !chrome.runtime) {
+      status.textContent = 'Preview mode. Open settings in the extension to connect Gmail.';
+      return;
+    }
+    chrome.runtime.sendMessage({ type: 'MAILGUARD_GMAIL_STATUS' }, function (res) {
+      if (chrome.runtime.lastError) {
+        status.textContent = 'Connection status unavailable. Open settings to retry.';
+      } else if (res && res.ok) {
+        status.textContent = 'Connected. Authentication and routing headers can be checked when you open an email.';
+      } else if (res && res.reason === 'client-not-configured') {
+        status.textContent = 'Not configured. Add your Google OAuth client ID in the extension manifest.';
+      } else {
+        status.textContent = 'Not connected. Header checks will remain UNVERIFIED.';
+      }
+    });
+  }
+
   function render() {
     // Outside the extension (plain-page preview) chrome.storage does
     // not exist — show zeros instead of throwing.
@@ -54,6 +73,39 @@
     }
   });
 
+  el('scanCurrent').addEventListener('click', function () {
+    var button = el('scanCurrent');
+    button.disabled = true;
+    button.innerHTML = '<span aria-hidden="true">◌</span> Scanning current email…';
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.query) {
+      button.disabled = false;
+      button.textContent = 'Open Gmail to scan an email';
+      return;
+    }
+    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+      var tab = tabs && tabs[0];
+      if (!tab || !tab.id || !/^https:\/\/mail\.google\.com\//.test(tab.url || '')) {
+        button.disabled = false;
+        button.innerHTML = '<span aria-hidden="true">✦</span> Open Gmail to scan';
+        return;
+      }
+      chrome.tabs.sendMessage(tab.id, { type: 'MAILGUARD_SCAN_CURRENT' }, function (res) {
+        void chrome.runtime.lastError;
+        button.disabled = false;
+        button.innerHTML = res && res.ok
+          ? '<span aria-hidden="true">✓</span> Scan started'
+          : '<span aria-hidden="true">✦</span> Scan current email';
+        if (res && res.ok) setTimeout(render, 800);
+      });
+    });
+  });
+
+  el('openSettings').addEventListener('click', function () {
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.openOptionsPage) {
+      chrome.runtime.openOptionsPage();
+    }
+  });
+
   el('openDashboard').addEventListener('click', function () {
     if (typeof chrome !== 'undefined' && chrome.runtime) {
       chrome.runtime.sendMessage({ type: 'MAILGUARD_OPEN_DASHBOARD' });
@@ -63,4 +115,5 @@
   });
 
   render();
+  renderGmailStatus();
 })();

@@ -59,7 +59,7 @@
     }
   ],
   "oauth2": {
-    "client_id": "REPLACE_WITH_YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "client_id": "712322562286-l5q1n1gteq25paodrqljatfikqd5cg3c.apps.googleusercontent.com",
     "scopes": [
       "https://www.googleapis.com/auth/gmail.metadata"
     ]

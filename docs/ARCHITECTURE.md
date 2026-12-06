@@ -76,8 +76,12 @@ Gmail open → content.js (MutationObserver, .a3s body)
   → dashboard reads storage + sample data (labelled SAMPLE)
 ```
 
-No network calls anywhere in the extension. `host_permissions` is
-Gmail only. Permissions: `storage`, `activeTab`, `notifications`.
+Detection and IOC extraction run locally. When the user configures OAuth
+and explicitly connects Gmail, the background worker makes a Gmail API
+request for metadata headers of the currently opened message; it does not
+request bodies or attachments. `host_permissions` is limited to Gmail
+and the Gmail API. Permissions include `identity` for that opt-in OAuth
+flow, plus `storage`, `activeTab` and `notifications`.
 
 ## Dashboard design (from the attached references)
 
@@ -140,7 +144,9 @@ real machine, after Load unpacked:
 
 ## What is NOT in this milestone (explicitly)
 
-Backend, database, VirusTotal/AbuseIPDB/URLhaus wiring, Gmail API
-OAuth, LLM assistant, PDF reports, React Flow graph, WXT/React
-migration, Chrome Web Store packaging. Each is a named later
-milestone in `hodda.md` — none is claimed as done here.
+Backend, database, VirusTotal/AbuseIPDB/URLhaus wiring, LLM assistant,
+PDF reports, React Flow graph, WXT/React migration and Chrome Web Store
+packaging. Gmail API header-reading code is now present, but still needs
+a user-specific Google OAuth client ID and live-account verification.
+Each remaining item is a later milestone in `hodda.md` — none is claimed
+as done here.

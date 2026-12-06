@@ -47,6 +47,17 @@ test('legit mail stays SAFE', () => {
   assert.ok(r.score < 30);
 });
 
+test('official brand notification is not flagged by ordinary urgency language alone', () => {
+  const r = D.analyzeEmail({
+    from: 'noreply-accounts@google.com', displayName: 'Google',
+    subject: 'You shared some Google Account data with Vultr',
+    bodyText: 'Review this recent account activity and manage access. If you do not recognize this activity, review your account immediately. Unsubscribe.',
+    links: [{ text: 'Review account activity', href: 'https://myaccount.google.com/permissions' }],
+  });
+  assert.equal(r.level, 'SAFE');
+  assert.ok(r.score < 30);
+});
+
 test('shortener + lookalike link is risky', () => {
   const r = D.analyzeLink({ text: 'Claim your reward', href: 'https://bit.ly/3xAmzn' });
   assert.ok(r.isRisky);
