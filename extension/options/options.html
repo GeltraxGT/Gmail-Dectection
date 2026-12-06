@@ -5,10 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MailGuard AI — Settings</title>
   <style>
-    body { font-family: Roboto, Arial, sans-serif; color: #202124; max-width: 640px; margin: 32px auto; padding: 0 20px; line-height: 1.6; }
-    h1 { color: #0b1f3a; } label { display: block; margin: 12px 0; }
-    .fine { color: #5f6368; font-size: 13px; }
-    button { background: #0b1f3a; color: #fff; border: none; border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+    body { font-family: "Avenir Next", "Segoe UI", sans-serif; color: #172033; max-width: 700px; margin: 0 auto; padding: 36px 24px 56px; line-height: 1.6; background: #fbfcfe; }
+    h1 { color: #0b1f3a; letter-spacing: -.03em; } h2 { color: #0b1f3a; margin-top: 30px; }
+    label { display: block; margin: 14px 0; }
+    .fine { color: #526176; font-size: 13px; }
+    button { background: #0b1f3a; color: #fff; border: none; border-radius: 8px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #16345c; }
+    .connection-status { display: flex; align-items: center; gap: 9px; margin: 14px 0; padding: 11px 13px; border: 1px solid #cbd6e3; border-radius: 10px; color: #526176; background: #f6f8fb; font-size: 13px; }
+    .connection-status.connected { color: #17643b; background: #edf8f1; border-color: #a9d4b8; font-weight: 600; }
+    .connection-status.connected::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; background: #1e8e3e; }
+    .connection-status.disconnected { color: #765500; background: #fff8e6; border-color: #ecd79d; }
+    .connection-status.error { color: #9b241f; background: #fff1f0; border-color: #efb4b0; }
+    .oauth-note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin: 14px 0; background: #fff8e6; border: 1px solid #ecd79d; border-radius: 12px; color: #5f4800; }
+    .oauth-note strong { display: block; color: #4d3900; }
+    .oauth-note p { margin: 3px 0 0; font-size: 13px; }
+    .oauth-note.secondary { padding: 10px 12px; margin-top: 10px; font-size: 12px; }
+    .oauth-note.secondary p { font-size: 12px; }
+    [hidden] { display: none !important; }
+    code { background: #eef2f7; border-radius: 4px; padding: 1px 4px; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #8ab4f8; outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -19,9 +34,14 @@
   <p><button id="clear" type="button">Clear saved scan history</button></p>
   <p id="saved" class="fine" aria-live="polite"></p>
   <h2>Gmail API (optional)</h2>
-  <p class="fine">Connect to read real SPF / DKIM / DMARC, Return-Path and Received headers. Uses the read-only <code>gmail.metadata</code> scope: headers only, never message bodies or attachments. Without it, authentication shows UNVERIFIED.</p>
+  <p class="fine">Connect to read authentication and routing headers for the email you open. Uses only the read-only <code>gmail.metadata</code> scope: headers and labels, never message bodies or attachments. Without a connection, authentication remains UNVERIFIED.</p>
   <p><button id="gmailConnect" type="button">Connect Gmail</button> <button id="gmailDisconnect" type="button">Disconnect</button></p>
-  <p id="gmailStatus" class="fine" aria-live="polite"></p>
+  <div id="gmailStatus" class="connection-status checking" aria-live="polite">Checking Gmail connection…</div>
+  <div id="oauthNote" class="oauth-note" role="note">
+    <div aria-hidden="true">ⓘ</div>
+    <div><strong>Testing-mode notice</strong><p>Google may</p> show an “app hasn’t been verified” warning while this project is in Testing mode. This does not mean the Gmail connection failed. If you are an approved test user, continue only when you recognize this project.</p></div>
+  </div>
+  <p id="setupNote" class="fine">First-time setup: create a Google Cloud OAuth client of type <strong>Chrome Extension</strong> for this extension's ID, enable the Gmail API, then put the client ID in <code>extension/manifest.json</code> and reload the extension. Follow the full setup in the project README.</p>
   <h2>Privacy</h2>
   <p class="fine">All detection runs locally in your browser. No email content is sent to any server — there is no backend. If you connect Gmail, the extension calls Google's Gmail API directly to read message headers only. Threat-intelligence integrations (VirusTotal, AbuseIPDB, URLhaus) are not connected. Scan history is stored only in this browser (chrome.storage.local) and can be cleared above.</p>
   <script src="options.js"></script>

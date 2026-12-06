@@ -22,6 +22,19 @@
 
   <p id="status" class="status on">Protection is ON. Opened emails are scanned automatically.</p>
 
+  <div class="popup-actions">
+    <button id="scanCurrent" type="button" class="scan-button"><span aria-hidden="true">✦</span> Scan current email</button>
+    <button id="openDashboard" type="button" class="dashboard-button">Open dashboard <span aria-hidden="true">↗</span></button>
+  </div>
+
+  <section class="connection" aria-labelledby="connectionTitle">
+    <div class="connection-copy">
+      <h2 id="connectionTitle">Gmail header checks</h2>
+      <p id="gmailConnectionStatus">Checking connection…</p>
+    </div>
+    <button id="openSettings" type="button" class="secondary">Open settings</button>
+  </section>
+
   <dl class="stats">
     <div><dt>Emails scanned</dt><dd id="scanned">0</dd></div>
     <div><dt>Flagged</dt><dd id="flagged">0</dd></div>
@@ -30,7 +43,7 @@
 
   <section class="urlcheck">
     <h2>Quick URL checker</h2>
-    <p>Paste a link from any email. It is checked locally — never opened.</p>
+    <p>Paste a link to check it locally. MailGuard never opens the link.</p>
     <input id="url" type="text" placeholder="https://example.com/verify" autocomplete="off">
     <button id="checkUrl" type="button">Check URL</button>
     <p id="urlResult" class="url-result" aria-live="polite"></p>
@@ -41,14 +54,13 @@
     <ul id="recent" class="recent"><li class="muted">No threats detected yet.</li></ul>
   </section>
 
-  <button id="openDashboard" type="button" class="primary">Open Investigation Dashboard</button>
 
   <p class="fine">
     All checks run locally in your browser — no email content is sent
     anywhere. Heuristic protection, not a guarantee: if in doubt, go to
     the official site or app directly, never via a link in a suspicious email.
   </p>
-  <p class="fine">Threat intelligence (VirusTotal, AbuseIPDB, URLhaus): not connected yet.</p>
+  <p class="fine">Threat intelligence providers are not connected. URL checks above are local heuristics only.</p>
 
   <script src="../src/detector.js"></script>
   <script src="popup.js"></script>

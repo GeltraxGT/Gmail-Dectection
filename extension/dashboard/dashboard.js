@@ -91,8 +91,26 @@
     ].map(function (s) {
       return '<div class="stat"><span>' + s[0] + '</span><strong>' + s[1] + '</strong></div>';
     }).join('');
-    document.getElementById('sampleNote').textContent =
-      sampleCount ? 'Sample mails are labelled SAMPLE and can be switched off in Options.' : '';
+    document.getElementById('sampleNote').textContent = '';
+    var statusTitle = document.getElementById('dataStatusTitle');
+    var statusText = document.getElementById('dataStatusText');
+    var statusBadge = document.getElementById('dataStatusBadge');
+    var status = document.querySelector('.data-status');
+    if (realCount > 0) {
+      status.classList.add('has-real');
+      statusTitle.textContent = realCount + (realCount === 1 ? ' real Gmail scan' : ' real Gmail scans') + ' available';
+      statusText.textContent = sampleCount
+        ? 'Real scans are shown with SAMPLE data kept separate for reference.'
+        : 'These investigations came from messages opened in Gmail.';
+      statusBadge.textContent = 'Gmail connected';
+    } else {
+      status.classList.remove('has-real');
+      statusTitle.textContent = 'No real Gmail scans yet';
+      statusText.textContent = sampleCount
+        ? 'The records below are fictional examples. Open an email in Gmail to see your own evidence here.'
+        : 'Open an email in Gmail to create your first investigation.';
+      statusBadge.textContent = sampleCount ? 'Examples only' : 'Waiting for Gmail';
+    }
   }
 
   function renderHighlights() {
@@ -111,8 +129,8 @@
     document.getElementById('catGrid').innerHTML = CATEGORIES.map(function (c) {
       var n = state.mails.filter(function (m) { return (m.categories || []).indexOf(c.key) !== -1; }).length;
       return '<button class="cat-card" data-cat="' + c.key + '">' +
-        '<span class="swatch" style="background:' + c.color + '">' + c.icon + '</span>' +
-        '<h3>' + c.label + '</h3><p>' + n + (n === 1 ? ' mail' : ' mails') + '</p></button>';
+        '<span class="swatch" style="--category-color:' + c.color + '"><span aria-hidden="true">' + c.icon + '</span></span>' +
+        '<h3>' + c.label + '</h3><p>' + n + (n === 1 ? ' message' : ' messages') + '</p></button>';
     }).join('');
   }
 
