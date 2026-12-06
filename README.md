@@ -19,14 +19,64 @@ Architecture + analysis: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | Options page | `extension/options/` | Working |
 | Tests | `tests/` | `npm test` — no dependencies |
 
-## Install the extension (unpacked, for testing)
+## Install MailGuard AI in Chrome
 
-1. Open `chrome://extensions`, turn on **Developer mode**.
-2. **Load unpacked** → pick the `extension/` folder in this repo.
-3. Open Gmail. Open an email — MailGuard scans it automatically and
-   shows its security panel above the message, plus a banner if it is
-   suspicious. Click the extension icon for the popup, or **Open
-   Dashboard** to see malicious mails, IOCs and forensic detail.
+MailGuard AI is currently an unpacked development extension. It does not
+need a build step or `npm install`.
+
+1. Download or clone this repository.
+2. Open Chrome and go to `chrome://extensions`.
+3. Turn on **Developer mode** in the top-right corner.
+4. Click **Load unpacked**.
+5. Select the repository's `extension/` folder:
+   `Gmail-Dectection/extension`
+   Select the folder itself—not `README.md`, `manifest.json`, or the
+   top-level repository folder.
+6. Confirm that **MailGuard AI** appears in the extensions list and copy
+   its 32-character **ID** if you plan to enable Gmail API headers.
+
+After changing extension files, return to `chrome://extensions` and click
+**Reload** on MailGuard AI. Reloading is required for changes to the
+background worker, manifest, popup, and content script to take effect.
+
+## Use MailGuard AI
+
+1. Open `https://mail.google.com/` in the same Chrome profile.
+2. Open an email. MailGuard automatically scans the visible message and
+   adds a security panel above it.
+3. Read the verdict and evidence:
+   - **LOW RISK** means no strong threat signals were found in the
+     available scan; it is not a guarantee of safety.
+   - **REVIEW NEEDED** means unusual signals deserve investigation.
+   - **HIGH RISK** means treat the message as phishing until verified
+     through a trusted channel.
+4. Use the extension icon to open the popup. The popup shows protection
+   status, Gmail header connection status, scan counts, recent threats,
+   and a local URL checker.
+5. Use **Scan current email** in the popup to manually rescan the message
+   currently open in Gmail. Automatic scanning remains enabled separately.
+6. Use **Open dashboard** to inspect scans, sample records, categories,
+   IOCs, authentication headers, timelines, evidence hashes, and case
+   status.
+7. In Gmail, risky links are intercepted by a warning dialog. **Go back**
+   is the safe default; do not open suspicious links unless you have
+   independently verified them.
+
+The dashboard includes fictional records so its UI can be previewed before
+real mail is scanned. These records are visibly marked **SAMPLE** and are
+separate from real Gmail scans. Disable them in **Settings** if you want a
+real-scans-only view.
+
+## Extension settings
+
+Open the popup → **Open settings**, or open the extension details page and
+choose **Extension options**. Settings provide:
+
+- Automatic scanning on/off.
+- High-risk notification preference.
+- Sample-data visibility.
+- Saved scan-history clearing.
+- Gmail API connection and disconnection.
 
 ## Gmail API (optional): real SPF / DKIM / DMARC headers
 
@@ -56,7 +106,11 @@ own Google Cloud OAuth client before **Connect Gmail** can work:
 The requested OAuth scope is only `gmail.metadata` (message headers and
 labels; no message bodies or attachments). The Gmail API request is made
 by the extension's background worker for the message currently open in
-Gmail. Disconnect in Settings to revoke the cached authorization. Keep
+Gmail. Disconnect in Settings to revoke the cached authorization. If
+Google displays an "app hasn't been verified" warning while the project
+is in Testing mode, add your account under **Google Cloud → Audience →
+Test users**, then use **Advanced → Go to MailGuard AI** only when you
+recognize the project. Keep
 the extension ID registered in Google Cloud in sync with the ID Chrome
 shows; use a stable extension ID for ongoing development. Google may
 require OAuth verification before distributing an app broadly.
@@ -103,11 +157,27 @@ risk colours, green for verified checks.
 - **Live Gmail not verified in this sandbox** (no signed-in Chrome
   here). The manual checks are in `docs/ARCHITECTURE.md`.
 
+## Troubleshooting
+
+- **MailGuard does not appear in Gmail:** confirm the extension is enabled,
+  reload it at `chrome://extensions`, refresh Gmail, and open a message.
+- **Popup says Gmail is not connected:** complete the OAuth setup above,
+  reload the extension, then use Settings → Connect Gmail.
+- **Headers show UNVERIFIED:** the Gmail API is not connected, the message
+  has no usable Gmail message ID, or Google did not return that header.
+  The detector will not invent an authentication result.
+- **Google shows an unverified-app warning:** this is expected for an app
+  in Testing mode. Add yourself as a test user. Public distribution
+  requires Google's OAuth verification.
+- **Old extension errors remain visible:** Chrome can retain old service
+  worker errors in the extension page. Reload the extension and reproduce
+  the action before treating the old entry as current.
+
 ## Tests
 
 ```sh
-npm test            # unit + packaging: 14/14 green, Node ≥ 18, no dependencies
-npm run test:browser  # real-browser checks: 33/33 green (see below)
+npm test             # unit + packaging: 15/15 green, Node ≥ 18, no dependencies
+npm run test:browser # optional real-browser checks; requires Playwright Chromium
 ```
 
 Unit tests cover the detector (CEO fraud, BEC, PayPal spoof, legit
